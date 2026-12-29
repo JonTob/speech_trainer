@@ -1,0 +1,9 @@
+# Add this block to /etc/caddy/Caddyfile and replace the domain.
+# Caddy obtains and renews the TLS certificate and redirects HTTP to HTTPS.
+api.example.com {
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 32KB
+	}
+	reverse_proxy 127.0.0.1:8000
+}

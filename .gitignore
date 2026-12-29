@@ -1,0 +1,22 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/build/
+**/.packages
+**/coverage/
+mobile/android/local.properties
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Flutter/flutter_export_environment.sh
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+/deploy/api.env
+
+# Local media and editor files
+*.mp4
+.vscode/
+.idea/
