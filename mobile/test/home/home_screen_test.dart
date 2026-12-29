@@ -64,7 +64,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.widgetWithText(RecordingTile, 'Thema 7'),
-        matching: find.byTooltip('Clip löschen'),
+        matching: find.byTooltip('Löschen'),
       ),
     );
     await tester.pumpAndSettle();
@@ -83,7 +83,7 @@ void main() {
     addClips(1);
     await pumpHome(tester);
 
-    await tester.tap(find.byTooltip('Clip löschen'));
+    await tester.tap(find.byTooltip('Löschen'));
     await tester.pumpAndSettle();
     expect(find.text('Clip löschen?'), findsOneWidget);
     await tester.tap(find.text('Abbrechen'));
@@ -100,7 +100,7 @@ void main() {
     addClips(1);
     await pumpHome(tester);
 
-    await tester.tap(find.byTooltip('Clip löschen'));
+    await tester.tap(find.byTooltip('Löschen'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Löschen'));
     await tester.pumpAndSettle();
@@ -115,7 +115,7 @@ void main() {
     recordings.deleteError = const FileSystemException('secret detail');
     await pumpHome(tester);
 
-    await tester.tap(find.byTooltip('Clip löschen'));
+    await tester.tap(find.byTooltip('Löschen'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Löschen'));
     await tester.pumpAndSettle();
@@ -132,7 +132,7 @@ void main() {
     sessions.deleteError = const FileSystemException('secret detail');
     await pumpHome(tester);
 
-    await tester.tap(find.byTooltip('Clip löschen'));
+    await tester.tap(find.byTooltip('Löschen'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Löschen'));
     await tester.pumpAndSettle();
@@ -172,16 +172,20 @@ void main() {
     final review = tester.widget<SessionReviewScreen>(
       find.byType(SessionReviewScreen),
     );
-    expect(review.session.id, 'session-1');
+    expect(review.attempts.single.session.id, 'session-1');
     expect(review.sessions, same(sessions));
   });
 
   group('after practice', () {
+    Future<void> finishPracticePage(WidgetTester tester, String? result) async {
+      Navigator.of(tester.element(find.byType(PracticeScreen))).pop(result);
+      await tester.pumpAndSettle();
+    }
+
     Future<void> finishPractice(WidgetTester tester, String? result) async {
       await tester.tap(find.text('1 Minute aufnehmen'));
       await tester.pumpAndSettle();
-      Navigator.of(tester.element(find.byType(PracticeScreen))).pop(result);
-      await tester.pumpAndSettle();
+      await finishPracticePage(tester, result);
     }
 
     testWidgets('a saved clip gets a session and opens its review', (
@@ -194,6 +198,64 @@ void main() {
 
       expect(sessions.sessions.single.recordingName, 'clip-1.mp4');
       expect(find.byType(SessionReviewScreen), findsOneWidget);
+    });
+
+    testWidgets('further attempts are added and none is replaced', (
+      tester,
+    ) async {
+      addClips(1);
+      await pumpHome(tester);
+      await tester.tap(find.byType(RecordingTile));
+      await tester.pumpAndSettle();
+
+      for (final number in [2, 3]) {
+        await tester.enterText(find.byType(TextField).last, 'Ziel $number');
+        await tester.tap(find.text('Speichern und neuen Versuch aufnehmen'));
+        await tester.pumpAndSettle();
+        final practice = tester.widget<PracticeScreen>(
+          find.byType(PracticeScreen),
+        );
+        expect(practice.topic.title, 'Thema 1');
+        expect(practice.goal, 'Ziel $number');
+
+        recordings.videos.insert(0, clip(number));
+        await finishPracticePage(tester, clip(number).path);
+      }
+
+      final review = tester.widget<SessionReviewScreen>(
+        find.byType(SessionReviewScreen),
+      );
+      expect(review.attempts.map((a) => a.recording.path), [
+        clip(1).path,
+        clip(2).path,
+        clip(3).path,
+      ]);
+      expect(review.initialIndex, 2);
+      expect(review.attempts.map((a) => a.session.goal), [
+        null,
+        'Ziel 2',
+        'Ziel 3',
+      ]);
+
+      await tester.tap(find.byTooltip('Diesen Versuch löschen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Löschen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dein Vorsatz: Ziel 2'), findsOneWidget);
+      expect(find.text('3. Versuch'), findsNothing);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(RecordingTile), findsOneWidget);
+      expect(find.textContaining('2 Versuche'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Löschen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Alle 2 Versuche löschen?'), findsOneWidget);
+      await tester.tap(find.text('Löschen'));
+      await tester.pumpAndSettle();
+      expect(recordings.videos, isEmpty);
+      expect(sessions.sessions, isEmpty);
     });
 
     testWidgets('no result saves nothing', (tester) async {

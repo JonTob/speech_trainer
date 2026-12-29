@@ -22,8 +22,8 @@ void main() {
     );
     addTearDown(model.dispose);
     await model.load();
-    final opened = <File>[];
-    final deleted = <File>[];
+    final opened = <List<File>>[];
+    final deleted = <List<File>>[];
 
     await tester.pumpWidget(
       MaterialApp(
@@ -41,11 +41,11 @@ void main() {
     final last = find.widgetWithText(RecordingTile, 'Thema 100');
     await tester.tap(last);
     await tester.tap(
-      find.descendant(of: last, matching: find.byTooltip('Clip löschen')),
+      find.descendant(of: last, matching: find.byTooltip('Löschen')),
     );
 
-    expect(opened.single.path, clip(100).path);
-    expect(deleted.single.path, clip(100).path);
+    expect(opened.single.single.path, clip(100).path);
+    expect(deleted.single.single.path, clip(100).path);
   });
 
   testWidgets('says so when the last clip is gone', (tester) async {
@@ -61,12 +61,12 @@ void main() {
         home: RecordingsScreen(
           viewModel: model,
           onOpen: (_) {},
-          onDelete: model.deleteRecording,
+          onDelete: model.deleteClips,
         ),
       ),
     );
 
-    await tester.tap(find.byTooltip('Clip löschen'));
+    await tester.tap(find.byTooltip('Löschen'));
     await tester.pumpAndSettle();
 
     expect(find.byType(RecordingTile), findsNothing);

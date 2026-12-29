@@ -9,6 +9,7 @@ import '../recordings/practice_session.dart';
 import '../recordings/recording_repository.dart';
 import '../recordings/session_repository.dart';
 import '../recordings/session_review_screen.dart';
+import '../topics/topic.dart';
 import '../topics/topic_repository.dart';
 import 'home_view_model.dart';
 import 'recordings_screen.dart';
@@ -45,17 +46,23 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _startPractice() async {
-    final topic = _model.topic;
+  Future<void> _startPractice(Topic topic, {PracticeSession? previous}) async {
     final savedPath = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => PracticeScreen(topic: topic)),
+      MaterialPageRoute(
+        builder: (_) => PracticeScreen(topic: topic, goal: previous?.nextGoal),
+      ),
     );
     if (savedPath == null) return;
     final video = File(savedPath);
-    await _showReview(video, await _model.savePractice(video, topic));
+    await _showReview(
+      video,
+      await _model.savePractice(video, topic, previous: previous),
+    );
   }
 
-  Future<void> _openRecording(File video) async {
+  /// Opens the latest attempt, from which the others can be reached.
+  Future<void> _openExercise(List<File> exercise) async {
+    final video = exercise.first;
     // Without the stored review, saving would create a second one.
     if (await _model.loadSessions()) {
       await _showReview(video, _model.sessionFor(video));
@@ -66,29 +73,49 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _showReview(File video, PracticeSession session) async {
     if (!mounted) return;
-    final didSave = await Navigator.of(context).push<bool>(
+    final attempts = _model.attemptsWith((recording: video, session: session));
+    final result = await Navigator.of(context).push<ReviewResult>(
       MaterialPageRoute(
         builder:
             (_) => SessionReviewScreen(
-              recording: video,
-              session: session,
+              attempts: attempts,
+              initialIndex: attempts.indexWhere(
+                (attempt) => attempt.session.id == session.id,
+              ),
               sessions: _sessions,
+              onDelete: (video) => _deleteClips([video]),
             ),
       ),
     );
-    if (didSave != true) return;
+    if (result == null) return;
     await _model.load();
-    _showMessage('Rückblick gespeichert.');
+    if (!result.tryAgain) {
+      _showMessage('Rückblick gespeichert.');
+    } else if (mounted) {
+      final saved = result.session;
+      await _startPractice(
+        Topic(title: saved.topicTitle, category: saved.topicCategory),
+        previous: saved,
+      );
+    }
   }
 
-  Future<void> _deleteRecording(File video) async {
+  /// Asks first and returns whether the clips are gone.
+  Future<bool> _deleteClips(List<File> videos) async {
+    final isSingle = videos.length == 1;
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder:
           (context) => AlertDialog(
-            title: const Text('Clip löschen?'),
-            content: const Text(
-              'Das Video und dein Rückblick dazu lassen sich nicht wiederherstellen.',
+            title: Text(
+              isSingle
+                  ? 'Clip löschen?'
+                  : 'Alle ${videos.length} Versuche löschen?',
+            ),
+            content: Text(
+              isSingle
+                  ? 'Das Video und dein Rückblick dazu lassen sich nicht wiederherstellen.'
+                  : 'Die Videos und deine Rückblicke dazu lassen sich nicht wiederherstellen.',
             ),
             actions: [
               TextButton(
@@ -103,15 +130,25 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
     );
-    if (shouldDelete != true) return;
-    switch (await _model.deleteRecording(video)) {
+    if (shouldDelete != true) return false;
+    final result = await _model.deleteClips(videos);
+    switch (result) {
       case DeleteResult.deleted:
         break;
       case DeleteResult.reviewRemains:
-        _showMessage('Der Clip wurde gelöscht, sein Rückblick aber nicht.');
+        _showMessage(
+          isSingle
+              ? 'Der Clip wurde gelöscht, sein Rückblick aber nicht.'
+              : 'Die Clips wurden gelöscht, aber nicht alle Rückblicke.',
+        );
       case DeleteResult.failed:
-        _showMessage('Der Clip konnte nicht gelöscht werden.');
+        _showMessage(
+          isSingle
+              ? 'Der Clip konnte nicht gelöscht werden.'
+              : 'Nicht alle Clips konnten gelöscht werden.',
+        );
     }
+    return result != DeleteResult.failed;
   }
 
   void _showAllRecordings() {
@@ -121,8 +158,8 @@ class _HomeScreenState extends State<HomeScreen> {
           builder:
               (_) => RecordingsScreen(
                 viewModel: _model,
-                onOpen: _openRecording,
-                onDelete: _deleteRecording,
+                onOpen: _openExercise,
+                onDelete: _deleteClips,
               ),
         ),
       ),
@@ -167,15 +204,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: _startPractice,
+                  onPressed: () => _startPractice(_model.topic),
                   style: FilledButton.styleFrom(backgroundColor: AppColors.red),
                   child: const Text('1 Minute aufnehmen'),
                 ),
                 const SizedBox(height: 40),
                 RecordingsSection(
                   viewModel: _model,
-                  onOpen: _openRecording,
-                  onDelete: _deleteRecording,
+                  onOpen: _openExercise,
+                  onDelete: _deleteClips,
                   onShowAll: _showAllRecordings,
                 ),
               ],

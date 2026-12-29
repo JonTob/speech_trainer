@@ -5,6 +5,7 @@ Sprechraum hilft dir, freies Sprechen zu üben: Die App gibt dir ein zufälliges
 - Zufällige Themen zum Beispiel aus Alltag, Meinungen, Debatte und Geschichten
 - Aufnahme mit Kamera und Mikrofon, höchstens 60 Sekunden
 - Ansehen, einen Fokus wählen und einen kurzen Rückblick schreiben
+- Das gleiche Thema mit einem Vorsatz beliebig oft neu aufnehmen und alle Versuche vergleichen
 - Anzahl der Übungen und Tage in Folge
 - Kein Konto, keine Werbung, kein Tracking
 

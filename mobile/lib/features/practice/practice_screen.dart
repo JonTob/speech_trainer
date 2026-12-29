@@ -7,9 +7,17 @@ import '../topics/topic.dart';
 import 'practice_view_model.dart';
 
 class PracticeScreen extends StatefulWidget {
-  const PracticeScreen({required this.topic, this.viewModel, super.key});
+  const PracticeScreen({
+    required this.topic,
+    this.goal,
+    this.viewModel,
+    super.key,
+  });
 
   final Topic topic;
+
+  /// What to work on, taken from the previous attempt.
+  final String? goal;
   final PracticeViewModel? viewModel;
 
   @override
@@ -119,9 +127,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
                           ).textTheme.titleLarge?.copyWith(color: Colors.white),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Sag deine Kernaussage, nenne ein Beispiel und schließe mit einem Fazit.',
-                          style: TextStyle(color: AppColors.mutedOnDark),
+                        Text(
+                          widget.goal == null
+                              ? 'Sag deine Kernaussage, nenne ein Beispiel und schließe mit einem Fazit.'
+                              : 'Dein Vorsatz: ${widget.goal}',
+                          style: const TextStyle(color: AppColors.mutedOnDark),
                         ),
                         const SizedBox(height: 16),
                         Expanded(child: _CameraView(viewModel: _viewModel)),

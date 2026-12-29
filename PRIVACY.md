@@ -11,7 +11,7 @@ Der Text beschreibt den Code in diesem Repository. Wer die App verändert, selbs
 | Daten | Zweck | Löschen |
 |---|---|---|
 | Videos mit Ton | Ansehen deiner Übungen | in der App je Clip |
-| Rückblicke: Thema, Zeitpunkt, Fokus, deine Notizen | Rückblick, Anzahl der Übungen, Serie | zusammen mit dem Clip |
+| Rückblicke: Thema, Zeitpunkt, Fokus, deine Notizen, dein Vorsatz, Zuordnung mehrerer Versuche | Rückblick, Vergleich der Versuche, Anzahl der Übungen, Serie | zusammen mit dem Clip |
 
 - **Speicherort:** im privaten Bereich der App, nicht in der Galerie.
 - **Kamera und Mikrofon:** werden nur auf der Aufnahmeseite benutzt. Gespeichert wird erst ab „Aufnahme starten“. Verlässt du die App währenddessen, wird die Aufnahme beendet und gespeichert.

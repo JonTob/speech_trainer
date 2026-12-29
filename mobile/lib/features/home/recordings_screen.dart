@@ -14,8 +14,8 @@ class RecordingsScreen extends StatelessWidget {
   });
 
   final HomeViewModel viewModel;
-  final ValueChanged<File> onOpen;
-  final ValueChanged<File> onDelete;
+  final ValueChanged<List<File>> onOpen;
+  final ValueChanged<List<File>> onDelete;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -24,20 +24,20 @@ class RecordingsScreen extends StatelessWidget {
       child: ListenableBuilder(
         listenable: viewModel,
         builder: (context, _) {
-          final videos = viewModel.videos;
-          if (videos.isEmpty) {
+          final exercises = viewModel.exercises;
+          if (exercises.isEmpty) {
             return const Center(child: Text('Noch keine Clips.'));
           }
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            itemCount: videos.length,
+            itemCount: exercises.length,
             itemBuilder: (context, index) {
-              final video = videos[index];
+              final exercise = exercises[index];
               return RecordingTile(
-                title: viewModel.titleFor(video),
-                subtitle: viewModel.subtitleFor(video),
-                onOpen: () => onOpen(video),
-                onDelete: () => onDelete(video),
+                title: viewModel.titleFor(exercise.first),
+                subtitle: viewModel.subtitleFor(exercise),
+                onOpen: () => onOpen(exercise),
+                onDelete: () => onDelete(exercise),
               );
             },
           );

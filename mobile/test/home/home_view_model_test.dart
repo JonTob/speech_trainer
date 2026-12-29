@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:speech_trainer/features/home/home_view_model.dart';
+import 'package:speech_trainer/features/recordings/practice_session.dart';
 import 'package:speech_trainer/features/topics/topic.dart';
 import 'package:speech_trainer/features/topics/topic_repository.dart';
 
@@ -116,7 +117,7 @@ void main() {
     });
   });
 
-  group('deleteRecording', () {
+  group('deleteClips', () {
     late List<String> calls;
 
     setUp(() async {
@@ -129,7 +130,7 @@ void main() {
     });
 
     test('removes the clip first and then its review', () async {
-      final result = await model.deleteRecording(model.videos.first);
+      final result = await model.deleteClips([model.videos.first]);
 
       expect(result, DeleteResult.deleted);
       expect(calls, ['clip', 'review']);
@@ -142,7 +143,7 @@ void main() {
     test('touches nothing else when the clip cannot be deleted', () async {
       recordings.deleteError = const FileSystemException('busy');
 
-      final result = await model.deleteRecording(model.videos.first);
+      final result = await model.deleteClips([model.videos.first]);
 
       expect(result, DeleteResult.failed);
       expect(calls, ['clip']);
@@ -150,10 +151,27 @@ void main() {
       expect(sessions.sessions, hasLength(2));
     });
 
+    test('continues with the next clip after a failure', () async {
+      recordings.onDelete =
+          () =>
+              recordings.deleteError =
+                  recordings.deleteError == null && calls.isEmpty
+                      ? const FileSystemException('busy')
+                      : null;
+      sessions.onDelete = () => calls.add('review');
+      calls.clear();
+
+      final result = await model.deleteClips([clip(2), clip(1)]);
+
+      expect(result, DeleteResult.failed);
+      expect(calls, ['review']);
+      expect(model.videos.single.path, clip(2).path);
+    });
+
     test('reports a review that could not be deleted', () async {
       sessions.deleteError = const FileSystemException('busy');
 
-      final result = await model.deleteRecording(model.videos.first);
+      final result = await model.deleteClips([model.videos.first]);
 
       expect(result, DeleteResult.reviewRemains);
       expect(calls, ['clip', 'review']);
@@ -237,9 +255,46 @@ void main() {
     await model.load();
 
     expect(model.titleFor(clip(1)), 'Thema 1');
-    expect(model.subtitleFor(clip(1)), '01.01.2026, 08:05, Sprechtempo');
+    expect(model.subtitleFor([clip(1)]), '01.01.2026, 08:05, Sprechtempo');
     expect(model.titleFor(clip(2)), 'Clip ohne Rückblick');
-    expect(model.subtitleFor(clip(2)), 'Thema unbekannt');
+    expect(model.subtitleFor([clip(2)]), 'Thema unbekannt');
+  });
+
+  test('attempts stay together when one in between is deleted', () async {
+    const topic = Topic(title: 'Thema', category: 'Test');
+    PracticeSession? previous;
+    for (final number in [1, 2, 3]) {
+      now = now.add(const Duration(minutes: 1));
+      recordings.videos.insert(0, clip(number));
+      previous = await model.savePractice(
+        clip(number),
+        topic,
+        previous: previous,
+      );
+    }
+    recordings.videos.add(clip(4));
+    sessions.sessions.add(sessionFor(4));
+
+    await model.deleteClips([clip(2)]);
+
+    final attempts = model.attemptsWith((
+      recording: clip(3),
+      session: previous!,
+    ));
+    expect(attempts.map((a) => a.recording.path), [clip(1).path, clip(3).path]);
+    expect(
+      [
+        for (final exercise in model.exercises)
+          [for (final video in exercise) video.path],
+      ],
+      [
+        [clip(3).path, clip(1).path],
+        [clip(4).path],
+      ],
+    );
+    expect(model.subtitleFor(model.exercises.first), endsWith('2 Versuche'));
+    expect(model.subtitleFor(model.exercises.last), isNot(contains('Versuch')));
+    expect(model.practiceCount, 2);
   });
 
   test('newTopic picks another topic and notifies', () {

@@ -16,6 +16,7 @@ Jede Seite hat ein ViewModel oder arbeitet direkt mit einem Repository. Abhängi
 | `TopicRepository` | eingebaute Themen, auf Wunsch von der API |
 
 - Ein Rückblick gehört über den Dateinamen zu seinem Clip.
+- Alle Versuche zum selben Thema haben die gleiche `exerciseId` und erscheinen in der Übersicht als ein Eintrag. Jeder hat einen eigenen Clip und Rückblick und lässt sich einzeln löschen.
 - `practice_sessions.json` wird erst vollständig in eine zweite Datei geschrieben und dann umbenannt. Lässt sich ein Teil nicht lesen, bleibt eine Kopie als `practice_sessions.json.corrupt` liegen.
 - Themen lädt die App nur, wenn beim Bauen `API_BASE_URL` gesetzt ist. Schlägt das fehl, nutzt sie die eingebauten und versucht es beim nächsten Themenwechsel erneut.
 - Farben stehen in `lib/app_colors.dart`, das Theme in `lib/app.dart`. Rot steht nur für Aufnehmen, Löschen und Fehler.

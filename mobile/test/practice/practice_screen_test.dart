@@ -73,6 +73,22 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
   }
 
+  testWidgets('a goal replaces the general advice', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PracticeScreen(
+          topic: const Topic(title: 'Thema', category: 'Test'),
+          goal: 'Mehr Pausen',
+          viewModel: PracticeViewModel(camera: camera, recordings: recordings),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dein Vorsatz: Mehr Pausen'), findsOneWidget);
+    expect(find.textContaining('Sag deine Kernaussage'), findsNothing);
+  });
+
   testWidgets('discarding asks first and closes without a result', (
     tester,
   ) async {

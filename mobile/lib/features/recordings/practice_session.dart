@@ -1,5 +1,8 @@
 import 'dart:io';
 
+/// A clip with its session.
+typedef Attempt = ({File recording, PracticeSession session});
+
 class PracticeSession {
   const PracticeSession({
     required this.id,
@@ -10,7 +13,9 @@ class PracticeSession {
     this.focus = '',
     this.wentWell = '',
     this.nextTime = '',
-  });
+    this.goal,
+    String? exerciseId,
+  }) : exerciseId = exerciseId ?? id;
 
   factory PracticeSession.fromJson(Map<String, dynamic> json) =>
       PracticeSession(
@@ -25,6 +30,8 @@ class PracticeSession {
         focus: json['focus'] as String,
         wentWell: json['wentWell'] as String,
         nextTime: json['nextTime'] as String,
+        goal: json['goal'] as String?,
+        exerciseId: json['exerciseId'] as String?,
       );
 
   final String id;
@@ -37,6 +44,16 @@ class PracticeSession {
   final String focus;
   final String wentWell;
   final String nextTime;
+
+  /// What the speaker wanted to work on in this attempt.
+  final String? goal;
+
+  /// Shared by all attempts at the same topic, the id of the first one.
+  final String exerciseId;
+
+  /// What to work on in the next attempt, or null if nothing was noted.
+  String? get nextGoal =>
+      [nextTime, focus].where((text) => text.isNotEmpty).firstOrNull;
 
   static String recordingNameOf(String path) =>
       File(path).uri.pathSegments.last;
@@ -57,6 +74,8 @@ class PracticeSession {
     focus: focus,
     wentWell: wentWell,
     nextTime: nextTime,
+    goal: goal,
+    exerciseId: exerciseId,
   );
 
   Map<String, Object?> toJson() => {
@@ -68,5 +87,7 @@ class PracticeSession {
     'focus': focus,
     'wentWell': wentWell,
     'nextTime': nextTime,
+    'goal': goal,
+    'exerciseId': exerciseId,
   };
 }

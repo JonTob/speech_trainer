@@ -24,7 +24,7 @@ class RecordingTile extends StatelessWidget {
     title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
     subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
     trailing: IconButton(
-      tooltip: 'Clip löschen',
+      tooltip: 'Löschen',
       onPressed: onDelete,
       icon: const Icon(Icons.delete_outline),
     ),

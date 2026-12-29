@@ -26,7 +26,8 @@ void main() {
 
   late _FakeVideoPlayerPlatform platform;
   late _FakeSessionRepository sessions;
-  bool? result;
+  ReviewResult? result;
+  late bool clipIsGone;
 
   setUp(() {
     final originalPlatform = VideoPlayerPlatform.instance;
@@ -35,9 +36,28 @@ void main() {
     VideoPlayerPlatform.instance = platform;
     sessions = _FakeSessionRepository();
     result = null;
+    clipIsGone = true;
   });
 
-  Future<void> openReview(WidgetTester tester) async {
+  Attempt attempt(int number, {String? goal}) => (
+    recording: File('/data/recordings/$number.mp4'),
+    session: PracticeSession(
+      id: '$number',
+      recordingName: '$number.mp4',
+      topicTitle: 'Thema',
+      topicCategory: 'Test',
+      createdAt: DateTime(2026, 1, number),
+      wentWell: 'Notiz $number',
+      goal: goal,
+      exerciseId: '1',
+    ),
+  );
+
+  Future<void> openReview(
+    WidgetTester tester, {
+    List<Attempt>? attempts,
+    int index = 0,
+  }) async {
     // Tall enough to show the whole form without scrolling.
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
@@ -49,13 +69,23 @@ void main() {
           builder:
               (context) => TextButton(
                 onPressed: () async {
-                  result = await Navigator.of(context).push<bool>(
+                  result = await Navigator.of(context).push<ReviewResult>(
                     MaterialPageRoute(
                       builder:
                           (_) => SessionReviewScreen(
-                            recording: File('/data/recordings/clip.mp4'),
-                            session: session,
+                            attempts:
+                                attempts ??
+                                [
+                                  (
+                                    recording: File(
+                                      '/data/recordings/clip.mp4',
+                                    ),
+                                    session: session,
+                                  ),
+                                ],
+                            initialIndex: index,
                             sessions: sessions,
+                            onDelete: (_) async => clipIsGone,
                           ),
                     ),
                   );
@@ -91,7 +121,7 @@ void main() {
     expect(saved.focus, 'Sprechtempo');
     expect(saved.wentWell, 'Klarer Anfang.');
     expect(saved.nextTime, 'Mehr Pausen.');
-    expect(result, isTrue);
+    expect(result?.tryAgain, isFalse);
     expect(find.byType(SessionReviewScreen), findsNothing);
   });
 
@@ -107,7 +137,91 @@ void main() {
     expect(saved.focus, 'Blickkontakt');
     expect(saved.wentWell, 'Neuer Text');
     expect(saved.nextTime, 'Eine längere Pause.');
-    expect(result, isTrue);
+    expect(result?.tryAgain, isFalse);
+  });
+
+  testWidgets('saving to try again returns the saved review', (tester) async {
+    await openReview(tester);
+
+    await tester.enterText(find.byType(TextField).last, 'Mehr Pausen.');
+    await tester.tap(find.text('Speichern und neuen Versuch aufnehmen'));
+    await tester.pumpAndSettle();
+
+    expect(result?.tryAgain, isTrue);
+    expect(result?.session, same(sessions.saved.single));
+    expect(result?.session.nextTime, 'Mehr Pausen.');
+  });
+
+  testWidgets('a single attempt has nothing to switch', (tester) async {
+    await openReview(tester);
+
+    expect(find.textContaining('. Versuch'), findsNothing);
+    expect(find.textContaining('Dein Vorsatz'), findsNothing);
+  });
+
+  testWidgets('each attempt has its own clip, goal and notes', (tester) async {
+    await openReview(
+      tester,
+      attempts: [
+        attempt(1),
+        attempt(2, goal: 'Lauter'),
+        attempt(3, goal: 'Langsamer'),
+      ],
+      index: 2,
+    );
+    expect(platform.openedUris.single, endsWith('3.mp4'));
+    expect(find.text('Dein Vorsatz: Langsamer'), findsOneWidget);
+    await tester.enterText(find.text('Notiz 3'), 'Neue Notiz 3');
+
+    await tester.tap(find.text('1. Versuch'));
+    await tester.pumpAndSettle();
+    expect(platform.openedUris.last, endsWith('1.mp4'));
+    // Cancelling the player's events completes outside the fake clock.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    expect(platform.disposedPlayers, 1);
+    expect(find.textContaining('Dein Vorsatz'), findsNothing);
+    await tester.enterText(find.text('Notiz 1'), 'Neue Notiz 1');
+
+    await tester.tap(find.text('3. Versuch'));
+    await tester.pumpAndSettle();
+    expect(find.text('Neue Notiz 3'), findsOneWidget);
+
+    await tester.tap(find.text('2. Versuch'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dein Vorsatz: Lauter'), findsOneWidget);
+    await tapSave(tester);
+
+    expect(result?.session.id, '2');
+    expect(
+      {for (final saved in sessions.saved) saved.id: saved.wentWell},
+      {'1': 'Neue Notiz 1', '2': 'Notiz 2', '3': 'Neue Notiz 3'},
+    );
+  });
+
+  testWidgets('a deleted attempt is not saved again', (tester) async {
+    await openReview(tester, attempts: [attempt(1), attempt(2)]);
+
+    await tester.tap(find.byTooltip('Diesen Versuch löschen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Notiz 2'), findsOneWidget);
+    expect(find.byTooltip('Diesen Versuch löschen'), findsNothing);
+    await tapSave(tester);
+
+    expect(sessions.saved.single.id, '2');
+  });
+
+  testWidgets('keeps the attempt and its notes when it was not deleted', (
+    tester,
+  ) async {
+    clipIsGone = false;
+    await openReview(tester, attempts: [attempt(1), attempt(2)]);
+    await tester.enterText(find.text('Notiz 1'), 'Getippt');
+
+    await tester.tap(find.byTooltip('Diesen Versuch löschen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2. Versuch'), findsOneWidget);
+    expect(find.text('Getippt'), findsOneWidget);
   });
 
   testWidgets('a failed save shows a message and allows a retry', (
@@ -130,7 +244,7 @@ void main() {
     await tapSave(tester);
 
     expect(sessions.saved, hasLength(1));
-    expect(result, isTrue);
+    expect(result?.tryAgain, isFalse);
   });
 
   testWidgets('an unplayable video shows a hint', (tester) async {
@@ -155,12 +269,17 @@ class _FakeSessionRepository extends SessionRepository {
 
 class _FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   bool playable = true;
+  final openedUris = <String?>[];
+  int disposedPlayers = 0;
 
   @override
   Future<void> init() async {}
 
   @override
-  Future<int?> createWithOptions(VideoCreationOptions options) async => 1;
+  Future<int?> createWithOptions(VideoCreationOptions options) async {
+    openedUris.add(options.dataSource.uri);
+    return openedUris.length;
+  }
 
   @override
   Stream<VideoEvent> videoEventsFor(int playerId) =>
@@ -189,5 +308,5 @@ class _FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   Future<void> pause(int playerId) async {}
 
   @override
-  Future<void> dispose(int playerId) async {}
+  Future<void> dispose(int playerId) async => disposedPlayers++;
 }

@@ -15,16 +15,16 @@ class RecordingsSection extends StatelessWidget {
     super.key,
   });
 
-  static const _visibleClips = 5;
+  static const _visibleExercises = 5;
 
   final HomeViewModel viewModel;
-  final ValueChanged<File> onOpen;
-  final ValueChanged<File> onDelete;
+  final ValueChanged<List<File>> onOpen;
+  final ValueChanged<List<File>> onDelete;
   final VoidCallback onShowAll;
 
   @override
   Widget build(BuildContext context) {
-    final videos = viewModel.videos;
+    final exercises = viewModel.exercises;
     final loadError = viewModel.loadError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -35,22 +35,22 @@ class RecordingsSection extends StatelessWidget {
         const SizedBox(height: 8),
         if (loadError != null)
           Text(loadError, style: const TextStyle(color: AppColors.red))
-        else if (videos.isEmpty)
+        else if (exercises.isEmpty)
           const Text(
             'Noch keine Clips. Sie werden nur auf diesem Gerät gespeichert.',
             style: TextStyle(color: AppColors.muted),
           ),
-        for (final video in videos.take(_visibleClips))
+        for (final exercise in exercises.take(_visibleExercises))
           RecordingTile(
-            title: viewModel.titleFor(video),
-            subtitle: viewModel.subtitleFor(video),
-            onOpen: () => onOpen(video),
-            onDelete: () => onDelete(video),
+            title: viewModel.titleFor(exercise.first),
+            subtitle: viewModel.subtitleFor(exercise),
+            onOpen: () => onOpen(exercise),
+            onDelete: () => onDelete(exercise),
           ),
-        if (videos.length > _visibleClips)
+        if (exercises.length > _visibleExercises)
           TextButton(
             onPressed: onShowAll,
-            child: Text('Alle ${videos.length} anzeigen'),
+            child: Text('Alle ${exercises.length} anzeigen'),
           ),
       ],
     );

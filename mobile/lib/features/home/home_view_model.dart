@@ -38,7 +38,19 @@ class HomeViewModel extends ChangeNotifier {
 
   Topic get topic => _topic;
   List<File> get videos => _videos;
-  int get practiceCount => _practiceSessions.length;
+
+  /// The clips grouped by exercise, in both levels newest first.
+  List<List<File>> get exercises {
+    final groups = <String, List<File>>{};
+    for (final video in _videos) {
+      final id = _storedSessionFor(video)?.exerciseId ?? video.path;
+      groups.putIfAbsent(id, () => []).add(video);
+    }
+    return [...groups.values];
+  }
+
+  int get practiceCount =>
+      {for (final session in _practiceSessions) session.exerciseId}.length;
 
   String? get loadError {
     if (_videosFailed) return 'Die Aufnahmen konnten nicht geladen werden.';
@@ -118,8 +130,12 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   /// Stores a session for the clip, so that it counts even without a review.
-  Future<PracticeSession> savePractice(File video, Topic topic) async {
-    final session = _newSession(video, topic);
+  Future<PracticeSession> savePractice(
+    File video,
+    Topic topic, {
+    PracticeSession? previous,
+  }) async {
+    final session = _newSession(video, topic, previous: previous);
     try {
       await _sessions.save(session);
     } catch (error, stackTrace) {
@@ -130,19 +146,23 @@ class HomeViewModel extends ChangeNotifier {
     return session;
   }
 
-  Future<DeleteResult> deleteRecording(File video) async {
-    try {
-      await _recordings.delete(video.path);
-    } catch (error, stackTrace) {
-      logError('Deleting the clip failed', error, stackTrace);
-      return DeleteResult.failed;
-    }
+  /// Tries every clip and returns the worst result.
+  Future<DeleteResult> deleteClips(List<File> videos) async {
     var result = DeleteResult.deleted;
-    try {
-      await _sessions.deleteFor(video);
-    } catch (error, stackTrace) {
-      logError('Deleting the review failed', error, stackTrace);
-      result = DeleteResult.reviewRemains;
+    for (final video in videos) {
+      try {
+        await _recordings.delete(video.path);
+      } catch (error, stackTrace) {
+        logError('Deleting the clip failed', error, stackTrace);
+        result = DeleteResult.failed;
+        continue;
+      }
+      try {
+        await _sessions.deleteFor(video);
+      } catch (error, stackTrace) {
+        logError('Deleting the review failed', error, stackTrace);
+        if (result == DeleteResult.deleted) result = DeleteResult.reviewRemains;
+      }
     }
     await load();
     return result;
@@ -158,7 +178,22 @@ class HomeViewModel extends ChangeNotifier {
   PracticeSession? _storedSessionFor(File video) =>
       _practiceSessions.where((session) => session.isFor(video)).firstOrNull;
 
-  PracticeSession _newSession(File video, Topic topic) {
+  /// All attempts of the same exercise whose clips still exist, oldest first.
+  List<Attempt> attemptsWith(Attempt attempt) => [
+    // Taken as given, because storing its session may have failed.
+    attempt,
+    for (final video in _videos)
+      if (_storedSessionFor(video) case final session?
+          when session.exerciseId == attempt.session.exerciseId &&
+              session.id != attempt.session.id)
+        (recording: video, session: session),
+  ]..sort((a, b) => a.session.createdAt.compareTo(b.session.createdAt));
+
+  PracticeSession _newSession(
+    File video,
+    Topic topic, {
+    PracticeSession? previous,
+  }) {
     final now = _now();
     return PracticeSession(
       id: now.microsecondsSinceEpoch.toString(),
@@ -166,20 +201,27 @@ class HomeViewModel extends ChangeNotifier {
       topicTitle: topic.title,
       topicCategory: topic.category,
       createdAt: now,
+      goal: previous?.nextGoal,
+      exerciseId: previous?.exerciseId,
     );
   }
 
   String titleFor(File video) =>
       _storedSessionFor(video)?.topicTitle ?? 'Clip ohne Rückblick';
 
-  String subtitleFor(File video) {
-    final session = _storedSessionFor(video);
+  String subtitleFor(List<File> exercise) {
+    final session = _storedSessionFor(exercise.first);
     if (session == null) return 'Thema unbekannt';
     final date = session.createdAt.toLocal();
     String pad(int value) => value.toString().padLeft(2, '0');
     final day = '${pad(date.day)}.${pad(date.month)}.${date.year}';
     final time = '${pad(date.hour)}:${pad(date.minute)}';
-    return [day, time, if (session.focus.isNotEmpty) session.focus].join(', ');
+    return [
+      day,
+      time,
+      if (exercise.length > 1) '${exercise.length} Versuche',
+      if (session.focus.isNotEmpty) session.focus,
+    ].join(', ');
   }
 
   void _notifyListeners() {
