@@ -171,22 +171,11 @@ class _SessionReviewScreenState extends State<SessionReviewScreen> {
               ],
             ),
             const SizedBox(height: 24),
-            TextField(
-              controller: _wentWell,
-              maxLength: 240,
-              maxLines: 2,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Was lief gut?'),
-            ),
+            _NoteField(controller: _wentWell, label: 'Was lief gut?'),
             const SizedBox(height: 8),
-            TextField(
+            _NoteField(
               controller: _nextTime,
-              maxLength: 240,
-              maxLines: 2,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Was machst du nächstes Mal anders?',
-              ),
+              label: 'Was machst du nächstes Mal anders?',
             ),
             const SizedBox(height: 8),
             FilledButton(
@@ -203,4 +192,20 @@ class _SessionReviewScreenState extends State<SessionReviewScreen> {
       ),
     );
   }
+}
+
+class _NoteField extends StatelessWidget {
+  const _NoteField({required this.controller, required this.label});
+
+  final TextEditingController controller;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    maxLength: 240,
+    maxLines: 2,
+    textCapitalization: TextCapitalization.sentences,
+    decoration: InputDecoration(labelText: label),
+  );
 }

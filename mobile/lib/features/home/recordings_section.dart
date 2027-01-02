@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../app_colors.dart';
-import '../recordings/recording_tile.dart';
+import 'exercise_tile.dart';
 import 'home_view_model.dart';
 
 class RecordingsSection extends StatelessWidget {
@@ -41,11 +41,11 @@ class RecordingsSection extends StatelessWidget {
             style: TextStyle(color: AppColors.muted),
           ),
         for (final exercise in exercises.take(_visibleExercises))
-          RecordingTile(
-            title: viewModel.titleFor(exercise.first),
-            subtitle: viewModel.subtitleFor(exercise),
-            onOpen: () => onOpen(exercise),
-            onDelete: () => onDelete(exercise),
+          ExerciseTile(
+            viewModel: viewModel,
+            exercise: exercise,
+            onOpen: onOpen,
+            onDelete: onDelete,
           ),
         if (exercises.length > _visibleExercises)
           TextButton(

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../recordings/recording_tile.dart';
+import 'exercise_tile.dart';
 import 'home_view_model.dart';
 
 class RecordingsScreen extends StatelessWidget {
@@ -31,15 +31,13 @@ class RecordingsScreen extends StatelessWidget {
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             itemCount: exercises.length,
-            itemBuilder: (context, index) {
-              final exercise = exercises[index];
-              return RecordingTile(
-                title: viewModel.titleFor(exercise.first),
-                subtitle: viewModel.subtitleFor(exercise),
-                onOpen: () => onOpen(exercise),
-                onDelete: () => onDelete(exercise),
-              );
-            },
+            itemBuilder:
+                (context, index) => ExerciseTile(
+                  viewModel: viewModel,
+                  exercise: exercises[index],
+                  onOpen: onOpen,
+                  onDelete: onDelete,
+                ),
           );
         },
       ),

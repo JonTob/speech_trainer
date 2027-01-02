@@ -113,7 +113,7 @@ void main() {
       expect(session.topicCategory, topic.category);
       expect(session.createdAt, now);
       expect(model.practiceCount, 1);
-      expect(model.titleFor(clip(1)), topic.title);
+      expect(model.titleFor([clip(1)]), topic.title);
     });
   });
 
@@ -130,24 +130,24 @@ void main() {
     });
 
     test('removes the clip first and then its review', () async {
-      final result = await model.deleteClips([model.videos.first]);
+      final result = await model.deleteClips([model.exercises.first.first]);
 
       expect(result, DeleteResult.deleted);
       expect(calls, ['clip', 'review']);
       expect(recordings.videos.single.path, clip(1).path);
       expect(sessions.sessions.single.id, 'session-1');
-      expect(model.videos.single.path, clip(1).path);
+      expect(model.exercises.single.single.path, clip(1).path);
       expect(model.practiceCount, 1);
     });
 
     test('touches nothing else when the clip cannot be deleted', () async {
       recordings.deleteError = const FileSystemException('busy');
 
-      final result = await model.deleteClips([model.videos.first]);
+      final result = await model.deleteClips([model.exercises.first.first]);
 
       expect(result, DeleteResult.failed);
       expect(calls, ['clip']);
-      expect(model.videos, hasLength(2));
+      expect(model.exercises, hasLength(2));
       expect(sessions.sessions, hasLength(2));
     });
 
@@ -165,17 +165,17 @@ void main() {
 
       expect(result, DeleteResult.failed);
       expect(calls, ['review']);
-      expect(model.videos.single.path, clip(2).path);
+      expect(model.exercises.single.single.path, clip(2).path);
     });
 
     test('reports a review that could not be deleted', () async {
       sessions.deleteError = const FileSystemException('busy');
 
-      final result = await model.deleteClips([model.videos.first]);
+      final result = await model.deleteClips([model.exercises.first.first]);
 
       expect(result, DeleteResult.reviewRemains);
       expect(calls, ['clip', 'review']);
-      expect(model.videos.single.path, clip(1).path);
+      expect(model.exercises.single.single.path, clip(1).path);
       expect(sessions.sessions, hasLength(2));
     });
   });
@@ -191,7 +191,7 @@ void main() {
 
       await model.load();
 
-      expect(model.videos, hasLength(1));
+      expect(model.exercises, hasLength(1));
       expect(model.loadError, contains('Rückblicke'));
       expect(model.loadError, isNot(contains('secret detail')));
     });
@@ -217,7 +217,7 @@ void main() {
       await model.load();
 
       expect(model.loadError, isNull);
-      expect(model.videos, hasLength(1));
+      expect(model.exercises, hasLength(1));
       expect(model.practiceCount, 1);
     });
   });
@@ -234,7 +234,7 @@ void main() {
       await pumpEventQueue();
 
       expect(recordings.cleanups, 1);
-      expect(model.videos, hasLength(1));
+      expect(model.exercises, hasLength(1));
     });
 
     test('loads the clips although the cleanup fails', () async {
@@ -245,7 +245,7 @@ void main() {
       await pumpEventQueue();
 
       expect(recordings.cleanups, 1);
-      expect(model.videos, hasLength(1));
+      expect(model.exercises, hasLength(1));
       expect(model.loadError, isNull);
     });
   });
@@ -254,9 +254,9 @@ void main() {
     sessions.sessions.add(sessionFor(1));
     await model.load();
 
-    expect(model.titleFor(clip(1)), 'Thema 1');
+    expect(model.titleFor([clip(1)]), 'Thema 1');
     expect(model.subtitleFor([clip(1)]), '01.01.2026, 08:05, Sprechtempo');
-    expect(model.titleFor(clip(2)), 'Clip ohne Rückblick');
+    expect(model.titleFor([clip(2)]), 'Clip ohne Rückblick');
     expect(model.subtitleFor([clip(2)]), 'Thema unbekannt');
   });
 

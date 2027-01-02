@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:speech_trainer/features/home/exercise_tile.dart';
 import 'package:speech_trainer/features/home/home_screen.dart';
 import 'package:speech_trainer/features/home/recordings_screen.dart';
 import 'package:speech_trainer/features/practice/practice_screen.dart';
-import 'package:speech_trainer/features/recordings/recording_tile.dart';
 import 'package:speech_trainer/features/recordings/session_review_screen.dart';
 import 'package:speech_trainer/features/topics/topic_repository.dart';
 
@@ -44,7 +44,7 @@ void main() {
     addClips(5);
     await pumpHome(tester);
 
-    expect(find.byType(RecordingTile), findsNWidgets(5));
+    expect(find.byType(ExerciseTile), findsNWidgets(5));
     expect(find.textContaining('anzeigen'), findsNothing);
   });
 
@@ -53,24 +53,24 @@ void main() {
   ) async {
     addClips(7);
     await pumpHome(tester);
-    expect(find.byType(RecordingTile), findsNWidgets(5));
+    expect(find.byType(ExerciseTile), findsNWidgets(5));
     expect(find.text('Thema 2'), findsNothing);
 
     await tester.tap(find.text('Alle 7 anzeigen'));
     await tester.pumpAndSettle();
     expect(find.byType(RecordingsScreen), findsOneWidget);
-    expect(find.byType(RecordingTile), findsNWidgets(7));
+    expect(find.byType(ExerciseTile), findsNWidgets(7));
 
     await tester.tap(
       find.descendant(
-        of: find.widgetWithText(RecordingTile, 'Thema 7'),
+        of: find.widgetWithText(ExerciseTile, 'Thema 7'),
         matching: find.byTooltip('Löschen'),
       ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Löschen'));
     await tester.pumpAndSettle();
-    expect(find.byType(RecordingTile), findsNWidgets(6));
+    expect(find.byType(ExerciseTile), findsNWidgets(6));
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -89,7 +89,7 @@ void main() {
     await tester.tap(find.text('Abbrechen'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(RecordingTile), findsOneWidget);
+    expect(find.byType(ExerciseTile), findsOneWidget);
     expect(recordings.videos, hasLength(1));
     expect(sessions.sessions, hasLength(1));
   });
@@ -105,7 +105,7 @@ void main() {
     await tester.tap(find.text('Löschen'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(RecordingTile), findsNothing);
+    expect(find.byType(ExerciseTile), findsNothing);
     expect(recordings.videos, isEmpty);
     expect(sessions.sessions, isEmpty);
   });
@@ -122,7 +122,7 @@ void main() {
 
     expect(find.textContaining('konnte nicht gelöscht werden'), findsOneWidget);
     expect(find.textContaining('secret detail'), findsNothing);
-    expect(find.byType(RecordingTile), findsOneWidget);
+    expect(find.byType(ExerciseTile), findsOneWidget);
   });
 
   testWidgets('a review that could not be deleted is reported truthfully', (
@@ -142,7 +142,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('secret detail'), findsNothing);
-    expect(find.byType(RecordingTile), findsNothing);
+    expect(find.byType(ExerciseTile), findsNothing);
   });
 
   testWidgets('unreadable reviews keep clips visible but not editable', (
@@ -152,10 +152,10 @@ void main() {
     sessions.listError = const FileSystemException('secret detail');
     await pumpHome(tester);
 
-    expect(find.byType(RecordingTile), findsOneWidget);
+    expect(find.byType(ExerciseTile), findsOneWidget);
     expect(find.textContaining('Rückblicke konnten nicht'), findsOneWidget);
 
-    await tester.tap(find.byType(RecordingTile));
+    await tester.tap(find.byType(ExerciseTile));
     await tester.pumpAndSettle();
     expect(find.byType(SessionReviewScreen), findsNothing);
     expect(find.textContaining('Der Rückblick zu diesem Clip'), findsOneWidget);
@@ -166,7 +166,7 @@ void main() {
     addClips(1);
     await pumpHome(tester);
 
-    await tester.tap(find.byType(RecordingTile));
+    await tester.tap(find.byType(ExerciseTile));
     await tester.pumpAndSettle();
 
     final review = tester.widget<SessionReviewScreen>(
@@ -205,7 +205,7 @@ void main() {
     ) async {
       addClips(1);
       await pumpHome(tester);
-      await tester.tap(find.byType(RecordingTile));
+      await tester.tap(find.byType(ExerciseTile));
       await tester.pumpAndSettle();
 
       for (final number in [2, 3]) {
@@ -246,7 +246,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.byType(RecordingTile), findsOneWidget);
+      expect(find.byType(ExerciseTile), findsOneWidget);
       expect(find.textContaining('2 Versuche'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Löschen'));

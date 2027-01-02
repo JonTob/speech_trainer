@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:developer' as developer;
 
 import 'package:http/http.dart' as http;
 
+import '../../log.dart';
 import 'topic.dart';
 
 class TopicApiService {
@@ -25,10 +25,7 @@ class TopicApiService {
     if (uri == null ||
         !(uri.isScheme('http') || uri.isScheme('https')) ||
         uri.host.isEmpty) {
-      developer.log(
-        'API_BASE_URL is not a valid HTTP address',
-        name: 'sprechraum',
-      );
+      logError('API_BASE_URL is not a valid HTTP address');
       return null;
     }
     return uri.resolve('/api/v1/topics');

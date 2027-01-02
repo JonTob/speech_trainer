@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:speech_trainer/features/home/exercise_tile.dart';
 import 'package:speech_trainer/features/home/home_view_model.dart';
 import 'package:speech_trainer/features/home/recordings_screen.dart';
-import 'package:speech_trainer/features/recordings/recording_tile.dart';
 import 'package:speech_trainer/features/topics/topic_repository.dart';
 
 import 'fakes.dart';
@@ -34,11 +34,11 @@ void main() {
         ),
       ),
     );
-    expect(tester.widgetList(find.byType(RecordingTile)).length, lessThan(30));
+    expect(tester.widgetList(find.byType(ExerciseTile)).length, lessThan(30));
 
     await tester.scrollUntilVisible(find.text('Thema 100'), 500);
     await tester.pumpAndSettle();
-    final last = find.widgetWithText(RecordingTile, 'Thema 100');
+    final last = find.widgetWithText(ExerciseTile, 'Thema 100');
     await tester.tap(last);
     await tester.tap(
       find.descendant(of: last, matching: find.byTooltip('Löschen')),
@@ -69,7 +69,7 @@ void main() {
     await tester.tap(find.byTooltip('Löschen'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(RecordingTile), findsNothing);
+    expect(find.byType(ExerciseTile), findsNothing);
     expect(find.text('Noch keine Clips.'), findsOneWidget);
   });
 }

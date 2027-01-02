@@ -37,7 +37,6 @@ class HomeViewModel extends ChangeNotifier {
   bool _isDisposed = false;
 
   Topic get topic => _topic;
-  List<File> get videos => _videos;
 
   /// The clips grouped by exercise, in both levels newest first.
   List<List<File>> get exercises {
@@ -206,8 +205,8 @@ class HomeViewModel extends ChangeNotifier {
     );
   }
 
-  String titleFor(File video) =>
-      _storedSessionFor(video)?.topicTitle ?? 'Clip ohne Rückblick';
+  String titleFor(List<File> exercise) =>
+      _storedSessionFor(exercise.first)?.topicTitle ?? 'Clip ohne Rückblick';
 
   String subtitleFor(List<File> exercise) {
     final session = _storedSessionFor(exercise.first);
